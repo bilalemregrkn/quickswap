@@ -51,7 +51,11 @@ def switch(config: cfg.Config, name: str) -> int:
         else:
             print(f"-> monitor: {name} (input {target.input})" if n else
                   f"-> monitor: nothing matching '{config.monitor_match}' took the command (see: quickswap status)")
-        ok = n > 0
+        if not n:
+            # Sending the devices anyway would leave this screen on with no keyboard or mouse.
+            if any(d.profile_for(target) for d in config.devices):
+                print("-> keyboard/mouse: left here because the monitor didn't switch", file=sys.stderr)
+            return 1
 
     if any(d.profile_for(target) for d in config.devices):
         from . import logitech

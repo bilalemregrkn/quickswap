@@ -5,6 +5,8 @@ import subprocess
 
 from .ddc import DdcError
 
+_TIMEOUT = 10   # seconds; m1ddc normally answers right away
+
 # [2] MSI G242 (XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX)
 _LINE = re.compile(r"^\[(\d+)\]\s+(.*?)\s+\(([0-9A-Fa-f-]{36})\)\s*$")
 
@@ -12,7 +14,10 @@ _LINE = re.compile(r"^\[(\d+)\]\s+(.*?)\s+\(([0-9A-Fa-f-]{36})\)\s*$")
 def _m1ddc(*args: str) -> subprocess.CompletedProcess:
     if not shutil.which("m1ddc"):
         raise DdcError("m1ddc not found (install it: brew install m1ddc)")
-    return subprocess.run(["m1ddc", *args], capture_output=True, text=True)
+    try:
+        return subprocess.run(["m1ddc", *args], capture_output=True, text=True, timeout=_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise DdcError(f"m1ddc didn't answer within {_TIMEOUT} s") from None
 
 
 def monitors() -> list[tuple[str, str]]:

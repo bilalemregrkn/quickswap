@@ -58,7 +58,9 @@ class Device:
 
     def request(self, feature_index: int, function: int, *params: int, wait=True):
         msg = [LONG_REPORT, DEVICE_INDEX, feature_index, (function << 4) | SW_ID, *params]
-        self._h.write(msg + [0] * (20 - len(msg)))
+        # hidapi reports a failed write by returning -1, not by raising.
+        if self._h.write(msg + [0] * (20 - len(msg))) < 0:
+            raise HidppError(f"write failed: {self._h.error()}")
         if not wait:
             return None
         deadline = time.time() + 2
